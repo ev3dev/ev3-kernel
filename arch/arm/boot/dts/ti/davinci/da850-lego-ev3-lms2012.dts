@@ -1,0 +1,144 @@
+/*
+ * Device tree for LEGO MINDSTORMS EV3 + lms2012-compat
+ *
+ * Copyright (C) 2016 David Lechner <david@lechnology.com>
+ *
+ * This program is free software; you can redistribute  it and/or modify it
+ * under  the terms of  the GNU General  Public License as published by the
+ * Free Software Foundation, version 2.
+ */
+
+/*
+ * The drivers of the official LEGO firmware use the input and output ports,
+ * the ADC and the battery instead of the ev3dev drivers. Everything else is the
+ * same.
+ */
+#include "da850-lego-ev3.dts"
+
+/ {
+	model = "LEGO MINDSTORMS EV3 + lms2012-compat";
+
+	/delete-node/ battery;
+	/delete-node/ ev3-ports;
+
+	/* Dummy devices to handle input pin mux */
+
+	lms2012_compat_in1: lms2012-compat-in1 {
+		compatible = "ev3dev,lms2012-compat-in-port";
+		#in-port-cells = <0>;
+		pinctrl-names = "default", "i2c";
+		pinctrl-0 = <&in1_pins>, <&in1_uart_pins>;
+		pinctrl-1 = <&in1_pins>, <&in1_i2c_pins>;
+	};
+
+	lms2012_compat_in2: lms2012-compat-in2 {
+		compatible = "ev3dev,lms2012-compat-in-port";
+		#in-port-cells = <0>;
+		pinctrl-names = "default", "i2c";
+		pinctrl-0 = <&in2_pins>, <&in2_uart_pins>;
+		pinctrl-1 = <&in2_pins>, <&in2_i2c_pins>;
+	};
+
+	lms2012_compat_in3: lms2012-compat-in3 {
+		compatible = "ev3dev,lms2012-compat-in-port";
+		#in-port-cells = <0>;
+		pinctrl-names = "default", "i2c";
+		pinctrl-0 = <&in3_pins>, <&in3_uart_pins>;
+		pinctrl-1 = <&in3_pins>, <&in3_i2c_pins>;
+	};
+
+	lms2012_compat_in4: lms2012-compat-in4 {
+		compatible = "ev3dev,lms2012-compat-in-port";
+		#in-port-cells = <0>;
+		pinctrl-names = "default", "i2c";
+		pinctrl-0 = <&in4_pins>, <&in4_uart_pins>;
+		pinctrl-1 = <&in4_pins>, <&in4_i2c_pins>;
+	};
+
+	lms2012_compat: lms2012-compat {
+		compatible = "ev3dev,lms2012-compat";
+		pinctrl-names = "default";
+		pinctrl-0 = <&lms2012_adc_pins>, <&ehrpwm1a_pins>,
+			    <&ehrpwm1b_pins>, <&ecap0_pins>, <&ecap1_pins>;
+
+		/* MOSI, MISO, CLK, CS */
+		spi-gpios = <&gpio 133 0>, <&gpio 134 0>, <&gpio 24 0>,
+			    <&gpio 130 0>;
+
+		/* IN PIN1 x 4, PIN6 x 4, OUT PIN5 x 4, N/C, N/C, BATT_I, BATT_V */
+		adc-channels = <6 8 10 12 5 7 9 11 1 0 13 14 15 2 3 4>;
+
+		/* ADCBATEN, SW_RECHARGE */
+		adc-gpios = <&gpio 6 0>, <&gpio 136 0>;
+
+		/* PIN1 */
+		in1-pin1-gpios = <&gpio 138 0>;
+		in2-pin1-gpios = <&gpio 140 0>;
+		in3-pin1-gpios = <&gpio 137 0>;
+		in4-pin1-gpios = <&gpio 100 0>;
+
+		/* PIN2 */
+		in1-pin2-gpios = <&gpio  34 0>;
+		in2-pin2-gpios = <&gpio 143 0>;
+		in3-pin2-gpios = <&gpio 123 0>;
+		in4-pin2-gpios = <&gpio 120 0>;
+
+		/* PIN5, PIN6, BUF_ENA */
+		in1-gpios = <&gpio  2 0>, <&gpio 15 0>, <&gpio 139 0>;
+		in2-gpios = <&gpio 14 0>, <&gpio 13 0>, <&gpio 142 0>;
+		in3-gpios = <&gpio 12 0>, <&gpio 30 0>, <&gpio 121 0>;
+		in4-gpios = <&gpio  1 0>, <&gpio 31 0>, <&gpio 122 0>;
+
+		/* IN1, IN2, IN3, IN4 */
+		in-tty-names = "ttyS1", "ttyS0", "ttySU1", "ttySU0";
+
+		/* IN1, IN2, IN3, IN4 */
+		in-i2cs = <3>, <4>, <5>, <6>;
+
+		/* IN1, IN2, IN3, IN4 */
+		in-in-ports = <&lms2012_compat_in1>, <&lms2012_compat_in2>,
+			      <&lms2012_compat_in3>, <&lms2012_compat_in4>;
+
+		/* PIN1, PIN2, PIN5W, PIN5R, PIN6 */
+		outA-gpios = <&gpio  63 0>, <&gpio  54 0>, <&gpio  84 0>,
+			     <&gpio  91 GPIO_ACTIVE_LOW>,
+			     <&gpio   4 GPIO_ACTIVE_LOW>;
+		outB-gpios = <&gpio  33 0>, <&gpio   3 0>, <&gpio  37 0>,
+			     <&gpio  88 GPIO_ACTIVE_LOW>,
+			     <&gpio  41 GPIO_ACTIVE_LOW>;
+		outC-gpios = <&gpio 104 0>, <&gpio  89 0>, <&gpio  56 0>,
+			     <&gpio  93 GPIO_ACTIVE_LOW>,
+			     <&gpio  62 GPIO_ACTIVE_LOW>;
+		outD-gpios = <&gpio  83 0>, <&gpio  90 0>, <&gpio  95 0>,
+			     <&gpio 105 GPIO_ACTIVE_LOW>,
+			     <&gpio  40 GPIO_ACTIVE_LOW>;
+
+		/* Using 13.2 kHz to match official firmware */
+		pwms = <&ehrpwm1 1 75758 PWM_POLARITY_INVERTED>,
+		       <&ehrpwm1 0 75758 PWM_POLARITY_INVERTED>,
+		       <&ecap0 0 75758 PWM_POLARITY_INVERTED>,
+		       <&ecap1 0 75758 PWM_POLARITY_INVERTED>;
+		pwm-names = "outA", "outB", "outC", "outD";
+	};
+};
+
+&pmx_core {
+	lms2012_adc_pins: pinmux-lms2012-adc {
+		pinctrl-single,bits = <
+			/* GP8[2], GP8[5], GP8[6], GP1[8] */
+			0x0c 0x04004404 0x0f00ff0f
+			/* SPI0_SCS[0], so that the flash chip stays off the bus */
+			0x10 0x00000010 0x000000f0
+		>;
+	};
+};
+
+/* d_analog.c drives the pins of the ADC itself. */
+&spi0 {
+	status = "disabled";
+};
+
+&gpio {
+	/* The battery driver of lms2012-compat uses this pin. */
+	/delete-node/ batt-volt-en-hog;
+};
