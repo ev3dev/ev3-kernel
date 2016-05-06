@@ -8,3 +8,7 @@ dtb-$(CONFIG_ARCH_DAVINCI) += \
 
 # Overlays need the symbols.
 DTC_FLAGS_da850-lego-ev3 := -@
+
+ifdef CONFIG_LMS2012_COMPAT
+dtb-$(CONFIG_ARCH_DAVINCI) += da850-lego-ev3-lms2012.dtb
+endif
