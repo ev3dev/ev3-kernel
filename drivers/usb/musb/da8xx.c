@@ -500,7 +500,26 @@ static const struct platform_device_info da8xx_dev_info = {
 	.dma_mask	= DMA_BIT_MASK(32),
 };
 
+#if IS_ENABLED(CONFIG_LMS2012_COMPAT)
+/*
+ * The LEGO firmware needs 1024 byte packets on endpoint 1. The rest is like the
+ * default (fifo_mode 2), but endpoint 4 is smaller to fit in the 4 KB of RAM.
+ */
+static const struct musb_fifo_cfg lms2012_fifo_cfg[] = {
+	{ .hw_ep_num = 1, .style = FIFO_TX,   .maxpacket = 1024, },
+	{ .hw_ep_num = 1, .style = FIFO_RX,   .maxpacket = 1024, },
+	{ .hw_ep_num = 2, .style = FIFO_TX,   .maxpacket = 512, },
+	{ .hw_ep_num = 2, .style = FIFO_RX,   .maxpacket = 512, },
+	{ .hw_ep_num = 3, .style = FIFO_RXTX, .maxpacket = 64, },
+	{ .hw_ep_num = 4, .style = FIFO_RXTX, .maxpacket = 512, },
+};
+#endif
+
 static const struct musb_hdrc_config da8xx_config = {
+#if IS_ENABLED(CONFIG_LMS2012_COMPAT)
+	.fifo_cfg	= lms2012_fifo_cfg,
+	.fifo_cfg_size	= ARRAY_SIZE(lms2012_fifo_cfg),
+#endif
 	.ram_bits = 10,
 	.num_eps = 5,
 	.multipoint = 1,
