@@ -309,11 +309,15 @@
 		pagesize = <64>;
 		read-only;
 		reg = <0x50>;
-		#address-cells = <1>;
-		#size-cells = <1>;
 
-		bdaddr: bdaddr@3f06 {
-			reg = <0x3f06 0x06>;
+		nvmem-layout {
+			compatible = "fixed-layout";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			bdaddr: bdaddr@3f06 {
+				reg = <0x3f06 0x06>;
+			};
 		};
 	};
 };
