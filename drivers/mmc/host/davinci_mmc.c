@@ -251,6 +251,8 @@ static void davinci_fifo_data_trans(struct mmc_davinci_host *host,
 	}
 
 	sgm->consumed = n;
+	/* The atomic mapping must not outlive this interrupt. */
+	sg_miter_stop(sgm);
 	host->bytes_left -= n;
 }
 
