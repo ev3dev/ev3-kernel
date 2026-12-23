@@ -28,6 +28,7 @@
 #define DAVINCI_CP_INTC_HOST_ENABLE_IDX_SET	0x34
 #define DAVINCI_CP_INTC_HOST_ENABLE_IDX_CLR	0x38
 #define DAVINCI_CP_INTC_PRIO_IDX		0x80
+#define DAVINCI_CP_INTC_HOST_PRIO_IDX(n)	(0x0900 + (n << 2))
 #define DAVINCI_CP_INTC_SYS_STAT_CLR(n)		(0x0280 + (n << 2))
 #define DAVINCI_CP_INTC_SYS_ENABLE_CLR(n)	(0x0380 + (n << 2))
 #define DAVINCI_CP_INTC_CHAN_MAP(n)		(0x0400 + (n << 2))
@@ -124,7 +125,11 @@ static void __exception_irq_entry davinci_cp_intc_handle_irq(struct pt_regs *reg
 	 * indicates a spurious irq.
 	 */
 
-	gpir = davinci_cp_intc_read(DAVINCI_CP_INTC_PRIO_IDX);
+	/*
+	 * Host interrupt 1 is the IRQ. The global index can also be an
+	 * interrupt that is routed to the FIQ.
+	 */
+	gpir = davinci_cp_intc_read(DAVINCI_CP_INTC_HOST_PRIO_IDX(1));
 	irqnr = gpir & DAVINCI_CP_INTC_PRI_INDX_MASK;
 	none = gpir & DAVINCI_CP_INTC_GPIR_NONE;
 
