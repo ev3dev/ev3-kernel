@@ -445,6 +445,9 @@ static int ehrpwm_pwm_probe(struct platform_device *pdev)
 	}
 
 	chip->ops = &ehrpwm_pwm_ops;
+	/* ev3dev: the sound driver changes the PWM in atomic context. */
+	chip->atomic = true;
+	pm_runtime_irq_safe(&pdev->dev);
 
 	pc->mmio_base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(pc->mmio_base))
