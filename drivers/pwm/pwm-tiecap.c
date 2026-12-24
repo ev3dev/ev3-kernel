@@ -250,6 +250,9 @@ static int ecap_pwm_probe(struct platform_device *pdev)
 	}
 
 	chip->ops = &ecap_pwm_ops;
+	/* ev3dev: the lms2012 motor driver changes the PWM in a timer. */
+	chip->atomic = true;
+	pm_runtime_irq_safe(&pdev->dev);
 
 	pc->mmio_base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(pc->mmio_base))
