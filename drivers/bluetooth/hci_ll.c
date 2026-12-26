@@ -68,6 +68,7 @@ struct ll_device {
 	struct gpio_desc *enable_gpio;
 	struct clk *ext_clk;
 	bdaddr_t bdaddr;
+	bool speed_first;	/* change the speed before the firmware */
 };
 
 struct ll_struct {
@@ -607,6 +608,22 @@ static int ll_set_bdaddr(struct hci_dev *hdev, const bdaddr_t *bdaddr)
 	return PTR_ERR_OR_ZERO(skb);
 }
 
+static int ll_change_speed(struct hci_uart *hu, u32 speed)
+{
+	__le32 speed_le = cpu_to_le32(speed);
+	struct sk_buff *skb;
+
+	skb = __hci_cmd_sync(hu->hdev, HCI_VS_UPDATE_UART_HCI_BAUDRATE,
+			     sizeof(speed_le), &speed_le, HCI_INIT_TIMEOUT);
+	if (IS_ERR(skb))
+		return PTR_ERR(skb);
+
+	kfree_skb(skb);
+	serdev_device_set_baudrate(hu->serdev, speed);
+
+	return 0;
+}
+
 static int ll_setup(struct hci_uart *hu)
 {
 	int err, retry = 3;
@@ -623,10 +640,21 @@ static int ll_setup(struct hci_uart *hu)
 
 	serdev_device_set_flow_control(serdev, true);
 
+	/* Operational speed if any */
+	if (hu->oper_speed)
+		speed = hu->oper_speed;
+	else if (hu->proto->oper_speed)
+		speed = hu->proto->oper_speed;
+	else
+		speed = 0;
+
 	do {
 		/* Reset the Bluetooth device */
 		gpiod_set_value_cansleep(lldev->enable_gpio, 0);
 		msleep(5);
+		/* The chip starts at the initial speed again. */
+		if (lldev->speed_first)
+			serdev_device_set_baudrate(serdev, hu->init_speed);
 		gpiod_set_value_cansleep(lldev->enable_gpio, 1);
 		mdelay(100);
 		err = serdev_device_wait_for_cts(serdev, true, 200);
@@ -634,6 +662,12 @@ static int ll_setup(struct hci_uart *hu)
 			bt_dev_err(hu->hdev, "Failed to get CTS");
 			return err;
 		}
+
+		/* The firmware turns on sleep mode. After that, the chip can send
+		 * at the new speed before we have changed ours.
+		 */
+		if (lldev->speed_first && speed)
+			ll_change_speed(hu, speed);
 
 		err = download_firmware(lldev);
 		if (!err)
@@ -658,26 +692,8 @@ static int ll_setup(struct hci_uart *hu)
 			hci_set_quirk(hu->hdev, HCI_QUIRK_INVALID_BDADDR);
 	}
 
-	/* Operational speed if any */
-	if (hu->oper_speed)
-		speed = hu->oper_speed;
-	else if (hu->proto->oper_speed)
-		speed = hu->proto->oper_speed;
-	else
-		speed = 0;
-
-	if (speed) {
-		__le32 speed_le = cpu_to_le32(speed);
-		struct sk_buff *skb;
-
-		skb = __hci_cmd_sync(hu->hdev, HCI_VS_UPDATE_UART_HCI_BAUDRATE,
-				     sizeof(speed_le), &speed_le,
-				     HCI_INIT_TIMEOUT);
-		if (!IS_ERR(skb)) {
-			kfree_skb(skb);
-			serdev_device_set_baudrate(serdev, speed);
-		}
-	}
+	if (!lldev->speed_first && speed)
+		ll_change_speed(hu, speed);
 
 	return 0;
 }
@@ -711,6 +727,10 @@ static int hci_ti_probe(struct serdev_device *serdev)
 
 	of_property_read_u32(serdev->dev.of_node, "max-speed", &max_speed);
 	hci_uart_set_speeds(hu, 115200, max_speed);
+
+	/* This order does not work on some boards with WL12xx or WL18xx. */
+	lldev->speed_first = of_device_is_compatible(serdev->dev.of_node,
+						     "ti,cc2560");
 
 	/* optional BD address from nvram */
 	bdaddr_cell = nvmem_cell_get(&serdev->dev, "bd-address");
