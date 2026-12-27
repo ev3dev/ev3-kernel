@@ -86,6 +86,13 @@ static inline int __davinci_direction(struct gpio_chip *chip,
 
 	g = d->regs[bank];
 	spin_lock_irqsave(&d->lock, flags);
+#ifdef CONFIG_FIQ
+	/*
+	 * A FIQ handler may change the direction of other pins in this register.
+	 * spin_unlock_irqrestore() also restores the FIQ state.
+	 */
+	local_fiq_disable();
+#endif
 	temp = readl_relaxed(&g->dir);
 	if (out) {
 		temp &= ~mask;
