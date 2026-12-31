@@ -189,13 +189,13 @@ static int lego_ev3_battery_probe(struct platform_device *pdev)
 	if (gpiod_get_value(batt->rechargeable_gpio)) {
 		/* 2-cell Li-ion, 7.4V nominal */
 		batt->technology = POWER_SUPPLY_TECHNOLOGY_LION;
-		batt->v_max = 84000000;
-		batt->v_min = 60000000;
+		batt->v_max = 8400000;
+		batt->v_min = 6000000;
 	} else {
 		/* 6x AA Alkaline, 9V nominal */
 		batt->technology = POWER_SUPPLY_TECHNOLOGY_UNKNOWN;
-		batt->v_max = 90000000;
-		batt->v_min = 48000000;
+		batt->v_max = 9000000;
+		batt->v_min = 4800000;
 	}
 
 	psy_cfg.fwnode = dev_fwnode(&pdev->dev);
