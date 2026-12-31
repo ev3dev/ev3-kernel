@@ -23,6 +23,7 @@
 #include <linux/platform_device.h>
 #include <linux/power_supply.h>
 #include <linux/property.h>
+#include <linux/units.h>
 
 struct lego_ev3_battery {
 	struct iio_channel *iio_v;
@@ -109,8 +110,8 @@ static int lego_ev3_battery_set_property(struct power_supply *psy,
 		switch (val->intval) {
 		case POWER_SUPPLY_TECHNOLOGY_NiMH:
 			batt->technology = POWER_SUPPLY_TECHNOLOGY_NiMH;
-			batt->v_max = 7800000;
-			batt->v_min = 5400000;
+			batt->v_max = 7800 * KILO;
+			batt->v_min = 5400 * KILO;
 			break;
 		default:
 			return -EINVAL;
@@ -189,13 +190,13 @@ static int lego_ev3_battery_probe(struct platform_device *pdev)
 	if (gpiod_get_value(batt->rechargeable_gpio)) {
 		/* 2-cell Li-ion, 7.4V nominal */
 		batt->technology = POWER_SUPPLY_TECHNOLOGY_LION;
-		batt->v_max = 8400000;
-		batt->v_min = 6000000;
+		batt->v_max = 8400 * KILO;
+		batt->v_min = 6000 * KILO;
 	} else {
 		/* 6x AA Alkaline, 9V nominal */
 		batt->technology = POWER_SUPPLY_TECHNOLOGY_UNKNOWN;
-		batt->v_max = 9000000;
-		batt->v_min = 4800000;
+		batt->v_max = 9000 * KILO;
+		batt->v_min = 4800 * KILO;
 	}
 
 	psy_cfg.fwnode = dev_fwnode(&pdev->dev);
