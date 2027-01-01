@@ -446,8 +446,14 @@ void stat_add(const struct kmem_cache *s, enum stat_item si, int v)
 #endif
 }
 
+#ifdef CONFIG_SMP
 #define MAX_FULL_SHEAVES	10
 #define MAX_EMPTY_SHEAVES	10
+#else
+/* There are no other CPUs to share with, so a small reserve is enough. */
+#define MAX_FULL_SHEAVES	1
+#define MAX_EMPTY_SHEAVES	1
+#endif
 
 struct node_barn {
 	spinlock_t lock;
@@ -8039,6 +8045,10 @@ static unsigned int calculate_sheaf_capacity(struct kmem_cache *s,
 		capacity = 26;
 	else
 		capacity = 60;
+
+	/* There is no lock contention with one CPU, so save memory instead. */
+	if (!IS_ENABLED(CONFIG_SMP))
+		capacity /= 4;
 
 	/* Increment capacity to make sheaf exactly a kmalloc size bucket */
 	size = struct_size_t(struct slab_sheaf, objects, capacity);
